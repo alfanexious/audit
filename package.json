@@ -1,7 +1,7 @@
 {
   "name": "@alfanexious/audit",
   "version": "1.0.0",
-  "description": "Exhaustive, zero-miss software, security, and UI/UX critique skill suite (audit, audit-program, audit-security, and audit-ui; text-only analysis, no code generation).",
+  "description": "Exhaustive, zero-miss software, security, and UI/UX critique skill suite (short plain-English audit, audit-program, audit-security, audit-ui, plus deep professional audit-pro; text-only analysis, no code generation).",
   "type": "module",
   "license": "MIT",
   "bin": {

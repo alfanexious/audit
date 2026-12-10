@@ -13,22 +13,27 @@ const PACKAGE_NAME = "@alfanexious/audit";
 const SKILLS = [
   {
     name: "audit",
-    summary: "Full audit (Software, Security & UI/UX)",
+    summary: "Short, easy-to-read full audit (Software, Security & UI/UX)",
+  },
+  {
+    name: "audit-pro",
+    summary:
+      "Deep, professional full audit report (Software, Security & UI/UX)",
   },
   {
     name: "audit-program",
     summary:
-      "Software program analysis only (Logic, State, Architecture & Performance)",
+      "Short software program audit only (Logic, State & Performance)",
   },
   {
     name: "audit-security",
     summary:
-      "Security audit only (Auth, Input/Data Flow & Business Logic Abuse)",
+      "Short security audit only (Auth, Input/Data Flow & Abuse)",
   },
   {
     name: "audit-ui",
     summary:
-      "UI/UX audit only (Interface States, Accessibility & UI Data Integrity)",
+      "Short UI/UX audit only (Interface States, Accessibility & Data)",
   },
 ];
 

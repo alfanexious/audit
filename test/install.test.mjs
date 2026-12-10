@@ -9,7 +9,13 @@ import { fileURLToPath } from "node:url";
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, "..");
 const INSTALLER = path.join(REPO_ROOT, "bin", "install.mjs");
-const EXPECTED_SKILLS = ["audit", "audit-program", "audit-security", "audit-ui"];
+const EXPECTED_SKILLS = [
+  "audit",
+  "audit-pro",
+  "audit-program",
+  "audit-security",
+  "audit-ui",
+];
 
 function runCli(args, cwd = REPO_ROOT) {
   return spawnSync(process.execPath, [INSTALLER, ...args], {
