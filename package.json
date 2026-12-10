@@ -1,11 +1,11 @@
 {
-  "name": "program-security-ui-auditor",
+  "name": "audit",
   "version": "1.0.0",
-  "description": "Exhaustive, zero-miss software, security, and UI/UX critique skill (text-only analysis, no code generation).",
+  "description": "Exhaustive, zero-miss software, security, and UI/UX critique skill suite (audit, audit-program, audit-security, and audit-ui; text-only analysis, no code generation).",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "program-security-ui-auditor": "./bin/install.mjs"
+    "audit": "./bin/install.mjs"
   },
   "files": [
     "bin/",
@@ -15,6 +15,7 @@
   "keywords": [
     "agent-skills",
     "ai-skills",
+    "program-audit",
     "security-audit",
     "code-review",
     "ui-ux-audit",

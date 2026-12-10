@@ -1,17 +1,32 @@
-# program-security-ui-auditor
+# audit
 
-An exhaustive, zero-miss software, security, and UI/UX critique skill for AI coding agents. It conducts a four-pass architectural, defensive security, interaction-resilience, and performance audit using strictly text-based analysis without writing code.
+An exhaustive, zero-miss software, security, and UI/UX critique skill suite for AI coding agents. Install either the **full 4-pass auditor** (`audit`) or choose a focused standalone skill for **software program analysis only**, **security only**, or **UI/UX only**—all strictly text-based without writing code.
+
+## Available Skills
+
+| Skill | Scope | Focus Areas |
+| :--- | :--- | :--- |
+| `audit` | **Full Suite** | Logic & state, defensive security, UI/UX resilience, and architecture/performance |
+| `audit-program` | **Software Program Only** | State machines, concurrency, edge cases, bottlenecks, coupling & maintainability |
+| `audit-security` | **Security Only** | Auth/IDOR, tenant isolation, input/data flows, business logic abuse & trust boundaries |
+| `audit-ui` | **UI/UX Only** | Missing states, accessibility, keyboard/focus flows, UI data integrity & responsiveness |
 
 ## Structure
 
 ```text
-program-security-ui-auditor/
+audit/
 ├── package.json
 ├── README.md
 ├── bin/
 │   └── install.mjs
 └── skills/
-    └── program-security-ui-auditor/
+    ├── audit/
+    │   └── SKILL.md
+    ├── audit-program/
+    │   └── SKILL.md
+    ├── audit-security/
+    │   └── SKILL.md
+    └── audit-ui/
         └── SKILL.md
 ```
 
@@ -19,61 +34,93 @@ program-security-ui-auditor/
 
 ### Option 1: `npx skills add` (Agent Skills CLI)
 
-Install from this local folder:
+Interactive selection (prompts you to pick one or more skills from the suite):
 
 ```bash
-npx skills add ./program-security-ui-auditor
+npx skills add ./audit
+# Or from GitHub once pushed:
+npx skills add <your-github-username>/audit
 ```
 
-Install globally across projects:
+Install a specific skill directly:
 
 ```bash
-npx skills add -g ./program-security-ui-auditor
+# Software program analysis only
+npx skills add ./audit --skill audit-program
+
+# Security audit only
+npx skills add ./audit --skill audit-security
+
+# UI/UX audit only
+npx skills add ./audit --skill audit-ui
+
+# Full audit (Software + Security + UI/UX)
+npx skills add ./audit --skill audit
 ```
 
-Install directly from GitHub once pushed:
+Install all 4 skills at once (add `-g` to install globally):
 
 ```bash
-npx skills add <your-github-username>/program-security-ui-auditor
+npx skills add ./audit --all
 ```
 
 ### Option 2: Direct `npx` Installer
 
-Run from this local folder:
+List available skills:
 
 ```bash
-npx --package=./program-security-ui-auditor program-security-ui-auditor
+npx --package=./audit audit --list
 ```
 
-Run directly from GitHub once pushed:
+Run interactively in a terminal (prompts you to select `1`–`4` or `all`):
 
 ```bash
-npx github:<your-github-username>/program-security-ui-auditor
+npx --package=./audit audit
 ```
 
-Run from npm once published:
+Install a specific skill, multiple skills, or all skills non-interactively:
 
 ```bash
-npx program-security-ui-auditor
+# Software program analysis only
+npx --package=./audit audit --skill audit-program
+
+# Security only
+npx --package=./audit audit --skill audit-security
+
+# UI/UX only
+npx --package=./audit audit --skill audit-ui
+
+# Multiple skills or all skills
+npx --package=./audit audit --skill audit-program,audit-security
+npx --package=./audit audit --skill all
+```
+
+From GitHub once pushed, or from npm once published:
+
+```bash
+npx github:<your-github-username>/audit --skill audit-security
+npx audit --skill audit-program
 ```
 
 #### Installer Options
 
+- `--skill <name>`, `-s <name>`: Skill(s) to install (`audit`, `audit-program`, `audit-security`, `audit-ui`, or `all`). Supports comma-separated or repeated flags. Prompts in an interactive terminal if omitted; defaults to `audit` in non-TTY environments.
+- `--list`, `-l`: Print the list of available skills and exit.
 - `--global`, `-g`: Install under your home directory (`~`) instead of the current project directory.
 - `--target <name>`, `-t <name>`: Target specific agent directories (`agents`, `claude`, `cursor`, `antigravity`, `codex`, `copilot`, or `all`). Supports comma-separated or repeated flags; defaults to `agents`.
-- `--dest <path>`, `-d <path>`: Install into a custom skills root directory (`<path>/program-security-ui-auditor`).
+- `--dest <path>`, `-d <path>`: Install into a custom skills root directory (`<path>/<skill-name>`).
 - `--help`, `-h`: Print usage details.
 
 Examples:
 
 ```bash
-npx --package=./program-security-ui-auditor program-security-ui-auditor --global
-npx --package=./program-security-ui-auditor program-security-ui-auditor --target claude,cursor
-npx --package=./program-security-ui-auditor program-security-ui-auditor --target all --global
-npx --package=./program-security-ui-auditor program-security-ui-auditor --dest ./custom-skills
+npx --package=./audit audit --skill audit-security --global
+npx --package=./audit audit --skill audit-ui --target claude,cursor
+npx --package=./audit audit --skill all --target all --global
+npx --package=./audit audit --skill audit-program --dest ./custom-skills
 ```
 
 ## Publishing
 
-- **GitHub (`npx skills add` & `npx github:...`)**: Initialize a git repo inside `program-security-ui-auditor/` and push it to GitHub.
-- **npm (`npx program-security-ui-auditor`)**: Run `npm publish` from inside `program-security-ui-auditor/` (ensure the package name is available or scope it as `@your-scope/program-security-ui-auditor` in `package.json`).
+- **GitHub (`npx skills add` & `npx github:...`)**: Push the `audit/` repository to GitHub.
+- **npm (`npx audit`)**: Run `npm publish` from inside `audit/` (ensure the package name is available or scope it as `@your-scope/audit` in `package.json`).

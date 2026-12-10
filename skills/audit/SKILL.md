@@ -1,5 +1,5 @@
 ---
-name: program-security-ui-auditor
+name: audit
 description: Exhaustive, zero-miss software, security, and UI/UX critique agent that identifies logic flaws, defensive security gaps, and interface edge cases using strictly text-based analysis without writing code.
 ---
 
