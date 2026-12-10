@@ -19,15 +19,17 @@ audit/
 ├── README.md
 ├── bin/
 │   └── install.mjs
-└── skills/
-    ├── audit/
-    │   └── SKILL.md
-    ├── audit-program/
-    │   └── SKILL.md
-    ├── audit-security/
-    │   └── SKILL.md
-    └── audit-ui/
-        └── SKILL.md
+├── skills/
+│   ├── audit/
+│   │   └── SKILL.md
+│   ├── audit-program/
+│   │   └── SKILL.md
+│   ├── audit-security/
+│   │   └── SKILL.md
+│   └── audit-ui/
+│       └── SKILL.md
+└── test/
+    └── install.test.mjs
 ```
 
 ## Installation
@@ -38,8 +40,8 @@ Interactive selection (prompts you to pick one or more skills from the suite):
 
 ```bash
 npx skills add ./audit
-# Or from GitHub once pushed:
-npx skills add <your-github-username>/audit
+# Or from GitHub:
+npx skills add alfanexious/Software-program-security-ui-auditor-Skill
 ```
 
 Install a specific skill directly:
@@ -95,11 +97,11 @@ npx --package=./audit audit --skill audit-program,audit-security
 npx --package=./audit audit --skill all
 ```
 
-From GitHub once pushed, or from npm once published:
+From GitHub, or from npm once published:
 
 ```bash
-npx github:<your-github-username>/audit --skill audit-security
-npx audit --skill audit-program
+npx github:alfanexious/Software-program-security-ui-auditor-Skill --skill audit-security
+npx @alfanexious/audit --skill audit-program
 ```
 
 #### Installer Options
@@ -108,7 +110,7 @@ npx audit --skill audit-program
 - `--list`, `-l`: Print the list of available skills and exit.
 - `--global`, `-g`: Install under your home directory (`~`) instead of the current project directory.
 - `--target <name>`, `-t <name>`: Target specific agent directories (`agents`, `claude`, `cursor`, `antigravity`, `codex`, `copilot`, or `all`). Supports comma-separated or repeated flags; defaults to `agents`.
-- `--dest <path>`, `-d <path>`: Install into a custom skills root directory (`<path>/<skill-name>`).
+- `--dest <path>`, `-d <path>`: Install into a custom skills root directory (`<path>/<skill-name>`; cannot be combined with `--target` or `--global`).
 - `--help`, `-h`: Print usage details.
 
 Examples:
@@ -120,7 +122,18 @@ npx --package=./audit audit --skill all --target all --global
 npx --package=./audit audit --skill audit-program --dest ./custom-skills
 ```
 
+## Usage
+
+Once installed, invoke the skill matching the critique you want:
+
+- `/audit` — Full 4-pass audit (Software, Security, UI/UX, Architecture)
+- `/audit-program` — Logic, state machines, concurrency, bottlenecks & maintainability
+- `/audit-security` — Authentication, authorization, trust boundaries & abuse vectors
+- `/audit-ui` — Missing interface states, accessibility, forms & responsive resilience
+
+All four skills produce strictly text-only reviews without modifying code.
+
 ## Publishing
 
-- **GitHub (`npx skills add` & `npx github:...`)**: Push the `audit/` repository to GitHub.
-- **npm (`npx audit`)**: Run `npm publish` from inside `audit/` (ensure the package name is available or scope it as `@your-scope/audit` in `package.json`).
+- **GitHub (`npx skills add` & `npx github:...`)**: Push this repository to `alfanexious/Software-program-security-ui-auditor-Skill` (or update the URLs above if you rename the repo).
+- **npm (`npx @alfanexious/audit`)**: Run `npm publish --access public` from inside `audit/`.
