@@ -9,35 +9,7 @@ import { parseArgs as parseNodeArgs } from "node:util";
 
 const CLI_NAME = "audit";
 const PACKAGE_NAME = "@alfanexious/audit";
-
-const SKILLS = [
-  {
-    name: "audit",
-    summary: "Short, easy-to-read full audit (Software, Security & UI/UX)",
-  },
-  {
-    name: "audit-pro",
-    summary:
-      "Deep, professional full audit report (Software, Security & UI/UX)",
-  },
-  {
-    name: "audit-program",
-    summary:
-      "Short software program audit only (Logic, State & Performance)",
-  },
-  {
-    name: "audit-security",
-    summary:
-      "Short security audit only (Auth, Input/Data Flow & Abuse)",
-  },
-  {
-    name: "audit-ui",
-    summary:
-      "Short UI/UX audit only (Interface States, Accessibility & Data)",
-  },
-];
-
-const SKILL_NAMES = SKILLS.map((s) => s.name);
+const PRIORITY_ORDER = ["audit", "audit-pro"];
 
 const TARGETS = {
   agents: {
@@ -78,6 +50,65 @@ function splitValues(raw) {
     .filter(Boolean);
 }
 
+function summarizeDescription(description) {
+  if (!description) return "";
+  const firstClause = description.split(/(?<=\.)\s+|;\s+/)[0].trim();
+  if (firstClause.length <= 90) return firstClause;
+  return `${firstClause.slice(0, 87).replace(/\s+\S*$/, "")}...`;
+}
+
+function parseFrontmatter(content) {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return {};
+  const meta = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const sep = line.indexOf(":");
+    if (sep === -1) continue;
+    const key = line.slice(0, sep).trim();
+    const val = line.slice(sep + 1).trim().replace(/^["']|["']$/g, "");
+    if (key) meta[key] = val;
+  }
+  return meta;
+}
+
+function discoverSkills(packageRoot) {
+  const skillsDir = path.join(packageRoot, "skills");
+  if (!fs.existsSync(skillsDir)) {
+    fail(`Skills directory not found at ${skillsDir}`);
+  }
+
+  const skills = [];
+  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const skillFile = path.join(skillsDir, entry.name, "SKILL.md");
+    if (!fs.existsSync(skillFile)) continue;
+    const meta = parseFrontmatter(fs.readFileSync(skillFile, "utf8"));
+    const name = meta.name || entry.name;
+    skills.push({
+      name,
+      dirName: entry.name,
+      summary: summarizeDescription(meta.description),
+    });
+  }
+
+  if (skills.length === 0) {
+    fail(`No skills found in ${skillsDir}`);
+  }
+
+  skills.sort((a, b) => {
+    const ai = PRIORITY_ORDER.indexOf(a.name);
+    const bi = PRIORITY_ORDER.indexOf(b.name);
+    if (ai !== -1 || bi !== -1) {
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      return ai - bi;
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  return skills;
+}
+
 function isSameOrInside(child, parent) {
   const rel = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
@@ -96,17 +127,18 @@ function resolveWithExistingAncestor(targetPath) {
   return path.join(realBase, ...trailing);
 }
 
-function printSkillList() {
+function printSkillList(skills) {
   console.log("Available skills:\n");
-  SKILLS.forEach((skill, index) => {
+  skills.forEach((skill, index) => {
     console.log(`  ${index + 1}. ${skill.name}`);
     console.log(`     ${skill.summary}`);
   });
 }
 
-function printHelp() {
+function printHelp(skills) {
+  const skillNames = skills.map((s) => s.name);
   const targetNames = Object.keys(TARGETS).join(", ");
-  const skillLines = SKILLS.map(
+  const skillLines = skills.map(
     (s) => `  ${s.name.padEnd(16)}${s.summary}`
   ).join("\n");
   const targetLines = Object.entries(TARGETS)
@@ -121,7 +153,7 @@ function printHelp() {
 Install one or more auditor skills into AI agent skill directories.
 
 Options:
-  -s, --skill <name>    Skill(s) to install: ${SKILL_NAMES.join(", ")}, or "all"
+  -s, --skill <name>    Skill(s) to install: ${skillNames.join(", ")}, or "all"
                         (comma-separated or repeatable; prompts in TTY if omitted,
                         defaults to "${CLI_NAME}" in non-interactive shells)
   -l, --list            List available skills and exit
@@ -224,30 +256,31 @@ function parseCliArgs(argv) {
   };
 }
 
-function expandAndValidateSkills(rawSkills) {
+function expandAndValidateSkills(rawSkills, skillNames) {
   const expanded = [];
   for (const token of rawSkills) {
     if (token === "all") {
-      expanded.push(...SKILL_NAMES);
-    } else if (SKILL_NAMES.includes(token)) {
+      expanded.push(...skillNames);
+    } else if (skillNames.includes(token)) {
       expanded.push(token);
     } else {
       fail(
-        `Unknown skill "${token}". Valid skills: ${SKILL_NAMES.join(", ")}, all`
+        `Unknown skill "${token}". Valid skills: ${skillNames.join(", ")}, all`
       );
     }
   }
   return [...new Set(expanded)];
 }
 
-async function promptForSkills(targetEntries) {
+async function promptForSkills(skills, targetEntries) {
+  const skillNames = skills.map((s) => s.name);
   const targetSummary = targetEntries.map((entry) => entry.root).join(", ");
   console.log(`Target directory: ${targetSummary}\n`);
   console.log("Select which skill(s) to install:\n");
-  SKILLS.forEach((skill, index) => {
+  skills.forEach((skill, index) => {
     console.log(`  ${index + 1}. ${skill.name} — ${skill.summary}`);
   });
-  console.log(`  ${SKILLS.length + 1}. all — Install all ${SKILLS.length} skills`);
+  console.log(`  ${skills.length + 1}. all — Install all ${skills.length} skills`);
   console.log("  q. cancel\n");
 
   const rl = readline.createInterface({
@@ -261,7 +294,7 @@ async function promptForSkills(targetEntries) {
     );
     const trimmed = answer.trim();
     if (!trimmed) {
-      return [SKILLS[0].name];
+      return [skills[0].name];
     }
 
     const tokens = trimmed
@@ -276,25 +309,25 @@ async function promptForSkills(targetEntries) {
 
     const mapped = [];
     for (const token of tokens) {
-      if (token === String(SKILLS.length + 1) || token === "all") {
+      if (token === String(skills.length + 1) || token === "all") {
         mapped.push("all");
         continue;
       }
       const num = Number(token);
-      if (Number.isInteger(num) && num >= 1 && num <= SKILLS.length) {
-        mapped.push(SKILLS[num - 1].name);
+      if (Number.isInteger(num) && num >= 1 && num <= skills.length) {
+        mapped.push(skills[num - 1].name);
         continue;
       }
-      if (SKILL_NAMES.includes(token)) {
+      if (skillNames.includes(token)) {
         mapped.push(token);
         continue;
       }
       fail(
-        `Invalid selection "${token}". Choose 1-${SKILLS.length + 1}, "q", or a valid skill name: ${SKILL_NAMES.join(", ")}, all`
+        `Invalid selection "${token}". Choose 1-${skills.length + 1}, "q", or a valid skill name: ${skillNames.join(", ")}, all`
       );
     }
 
-    return expandAndValidateSkills(mapped);
+    return expandAndValidateSkills(mapped, skillNames);
   } catch (err) {
     if (
       err?.name === "AbortError" ||
@@ -310,16 +343,17 @@ async function promptForSkills(targetEntries) {
   }
 }
 
-async function resolveSkills(selectedSkills, targetEntries) {
+async function resolveSkills(selectedSkills, skills, targetEntries) {
+  const skillNames = skills.map((s) => s.name);
   if (selectedSkills.length > 0) {
-    return expandAndValidateSkills(selectedSkills);
+    return expandAndValidateSkills(selectedSkills, skillNames);
   }
 
   if (process.stdin.isTTY && process.stdout.isTTY) {
-    return promptForSkills(targetEntries);
+    return promptForSkills(skills, targetEntries);
   }
 
-  return [SKILLS[0].name];
+  return [skills[0].name];
 }
 
 function resolveTargetEntries({ selectedTargets, isGlobal, customDest }) {
@@ -355,7 +389,20 @@ function resolveTargetEntries({ selectedTargets, isGlobal, customDest }) {
   return entries;
 }
 
-function assertSafeDestination(skillSourceDir, dest, baseDir) {
+function assertSafeDestination(skillSourceDir, dest, root, baseDir) {
+  if (baseDir === null) {
+    try {
+      const rootStat = fs.lstatSync(root);
+      if (rootStat.isSymbolicLink()) {
+        fail(`Refusing to install into symlinked --dest directory: ${root}`);
+      }
+    } catch (err) {
+      if (err.code !== "ENOENT") {
+        fail(`Cannot inspect destination ${root}: ${err.message}`);
+      }
+    }
+  }
+
   let existingStat = null;
   try {
     existingStat = fs.lstatSync(dest);
@@ -401,16 +448,39 @@ function assertSafeDestination(skillSourceDir, dest, baseDir) {
 
 function installSkill(skillName, skillSourceDir, { root, baseDir }) {
   const dest = path.join(root, skillName);
-  const existed = assertSafeDestination(skillSourceDir, dest, baseDir);
+  const existed = assertSafeDestination(skillSourceDir, dest, root, baseDir);
+  let staging = null;
 
   try {
+    fs.mkdirSync(root, { recursive: true });
+    staging = fs.mkdtempSync(path.join(root, `.tmp-${skillName}-`));
+    fs.cpSync(skillSourceDir, staging, { recursive: true });
+
     if (existed) {
-      // shortcut: non-atomic rm+cp replace; upgrade to temp-dir rename if concurrent installs matter
-      fs.rmSync(dest, { recursive: true, force: true });
+      const backup = path.join(
+        root,
+        `.bak-${skillName}-${process.pid}-${Date.now()}`
+      );
+      fs.renameSync(dest, backup);
+      try {
+        fs.renameSync(staging, dest);
+      } catch (err) {
+        try {
+          fs.renameSync(backup, dest);
+        } catch {}
+        throw err;
+      }
+      fs.rmSync(backup, { recursive: true, force: true });
+    } else {
+      fs.renameSync(staging, dest);
     }
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.cpSync(skillSourceDir, dest, { recursive: true, force: true });
+    staging = null;
   } catch (err) {
+    if (staging) {
+      try {
+        fs.rmSync(staging, { recursive: true, force: true });
+      } catch {}
+    }
     fail(`Failed to install ${skillName} to ${dest}: ${err.message}`);
   }
 
@@ -418,29 +488,32 @@ function installSkill(skillName, skillSourceDir, { root, baseDir }) {
 }
 
 async function main() {
+  const currentFile = fileURLToPath(import.meta.url);
+  const packageRoot = path.resolve(path.dirname(currentFile), "..");
+  const skills = discoverSkills(packageRoot);
   const args = parseCliArgs(process.argv.slice(2));
 
   if (args.help) {
-    printHelp();
+    printHelp(skills);
     process.exit(0);
   }
 
   if (args.list) {
-    printSkillList();
+    printSkillList(skills);
     process.exit(0);
   }
 
-  const currentFile = fileURLToPath(import.meta.url);
-  const packageRoot = path.resolve(path.dirname(currentFile), "..");
   const targetEntries = resolveTargetEntries(args);
-  const skillsToInstall = await resolveSkills(args.selectedSkills, targetEntries);
+  const skillsToInstall = await resolveSkills(
+    args.selectedSkills,
+    skills,
+    targetEntries
+  );
+  const skillMap = new Map(skills.map((s) => [s.name, s]));
 
   for (const skillName of skillsToInstall) {
-    const skillSourceDir = path.join(packageRoot, "skills", skillName);
-    if (!fs.existsSync(path.join(skillSourceDir, "SKILL.md"))) {
-      fail(`Skill source not found at ${skillSourceDir}`);
-    }
-
+    const skill = skillMap.get(skillName);
+    const skillSourceDir = path.join(packageRoot, "skills", skill.dirName);
     for (const entry of targetEntries) {
       installSkill(skillName, skillSourceDir, entry);
     }

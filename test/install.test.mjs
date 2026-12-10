@@ -33,7 +33,7 @@ function withTempDir(fn) {
   }
 }
 
-test("all 4 SKILL.md files exist with matching frontmatter and untrusted-data guardrail", () => {
+test("all 5 SKILL.md files exist with matching frontmatter and untrusted-data guardrail", () => {
   for (const name of EXPECTED_SKILLS) {
     const content = fs.readFileSync(
       path.join(REPO_ROOT, "skills", name, "SKILL.md"),
@@ -44,7 +44,7 @@ test("all 4 SKILL.md files exist with matching frontmatter and untrusted-data gu
   }
 });
 
-test("--list and --help exit 0 and show all 4 skills", () => {
+test("--list and --help exit 0 and show all 5 skills", () => {
   for (const flag of ["--list", "--help"]) {
     const res = runCli([flag]);
     assert.equal(res.status, 0, res.stderr);
@@ -54,7 +54,7 @@ test("--list and --help exit 0 and show all 4 skills", () => {
   }
 });
 
-test("--skill installs selected skill and removes stale files on update", () => {
+test("--skill installs selected skill atomically and removes stale files without leftover temp dirs", () => {
   withTempDir((tmp) => {
     const first = runCli(["--skill", "audit-security", "--dest", tmp]);
     assert.equal(first.status, 0, first.stderr);
@@ -67,6 +67,7 @@ test("--skill installs selected skill and removes stale files on update", () => 
     assert.equal(second.status, 0, second.stderr);
     assert.match(second.stdout, /^Updated audit-security ->/m);
     assert.equal(fs.existsSync(staleFile), false);
+    assert.deepEqual(fs.readdirSync(tmp), ["audit-security"]);
   });
 });
 
@@ -84,7 +85,7 @@ test("--target agents,antigravity deduplicates local .agents/skills writes", () 
   });
 });
 
-test("rejects invalid flags, overlapping paths, symlinks, and non-skill directories", () => {
+test("rejects invalid flags, overlapping paths, symlinks (including --dest root), and non-skill directories", () => {
   withTempDir((tmp) => {
     const emptySkill = runCli(["--skill", ",", "--dest", tmp]);
     assert.equal(emptySkill.status, 1);
@@ -105,6 +106,12 @@ test("rejects invalid flags, overlapping paths, symlinks, and non-skill director
 
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "audit-outside-"));
     try {
+      const symlinkRoot = path.join(tmp, "linked-dest");
+      fs.symlinkSync(outside, symlinkRoot);
+      const symlinkRootRes = runCli(["--skill", "audit", "--dest", symlinkRoot]);
+      assert.equal(symlinkRootRes.status, 1);
+      assert.equal(fs.existsSync(path.join(outside, "audit")), false);
+
       const symlinkDest = path.join(tmp, "audit");
       fs.symlinkSync(outside, symlinkDest);
       const symlinkRes = runCli(["--skill", "audit", "--dest", tmp]);
